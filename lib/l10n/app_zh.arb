@@ -73,5 +73,8 @@
   "distUnitLabel": "距离",
   "openDataTitle": "100% 免费与开放数据",
   "openDataBody": "阴凉范围在本地根据 OpenStreetMap 建筑高度计算。天气、紫外线、空气质量和花粉来自 Open-Meteo（无需密钥、无账号、无广告、零追踪）。",
-  "gpsUnavailable": "无法获取定位 — 当前使用所选城市。"
+  "gpsUnavailable": "无法获取定位 — 当前使用所选城市。",
+  "searchCityHint": "搜索任意城市",
+  "searchNoResults": "未找到城市",
+  "searchThisArea": "搜索此区域"
 }

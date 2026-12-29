@@ -240,4 +240,13 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get gpsUnavailable =>
       'लोकेशन उपलब्ध नहीं — चुने गए शहर का उपयोग किया जा रहा है।';
+
+  @override
+  String get searchCityHint => 'कोई भी शहर खोजें';
+
+  @override
+  String get searchNoResults => 'कोई शहर नहीं मिला';
+
+  @override
+  String get searchThisArea => 'इस इलाके में खोजें';
 }

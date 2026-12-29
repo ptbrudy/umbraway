@@ -13,10 +13,18 @@ class UmbraController extends ChangeNotifier {
     CacheRepository? cacheRepo,
     OpenMeteoService? meteoService,
     OverpassService? overpassService,
-  })  : _cacheRepo = cacheRepo ?? CacheRepository(),
+    DateTime Function()? clock,
+  })  : _clock = clock ?? DateTime.now,
+        _cacheRepo = cacheRepo ?? CacheRepository(),
         _meteoService = meteoService ?? OpenMeteoService(),
         _overpassService = overpassService ?? OverpassService();
 
+  /// Loaded data further than this from the selected point belongs elsewhere.
+  static const double _sameAreaMeters = 400;
+  static const double _sameWeatherMeters = 5000;
+  static const Duration _liveFor = Duration(hours: 1);
+
+  final DateTime Function() _clock;
   final CacheRepository _cacheRepo;
   final OpenMeteoService _meteoService;
   final OverpassService _overpassService;
@@ -25,8 +33,12 @@ class UmbraController extends ChangeNotifier {
   EnvironmentSnapshot _environment = OfflineSampleData.sampleEnvironment();
   List<BuildingFootprint> _buildings = OfflineSampleData.sampleBuildings();
   List<CoolSpot> _coolSpots = OfflineSampleData.sampleCoolSpots();
+  GeoPoint _mapDataCenter = OfflineSampleData.defaultCenter;
   bool _loading = false;
-  int _selectedMinutes = _clampPreviewMinutes(DateTime.now().hour * 60 + DateTime.now().minute);
+  int _requestId = 0;
+  /// Null while the slider follows the clock.
+  int? _pickedMinutes;
+  CoolSpot? _pendingFocus;
   CoolSpotType? _spotFilter;
   int _activeTab = 0;
 
@@ -35,15 +47,41 @@ class UmbraController extends ChangeNotifier {
   List<BuildingFootprint> get buildings => List<BuildingFootprint>.unmodifiable(_buildings);
   List<CoolSpot> get coolSpots => List<CoolSpot>.unmodifiable(_coolSpots);
   bool get isLoading => _loading;
-  int get selectedMinutes => _selectedMinutes;
+  int get selectedMinutes {
+    final now = localNow;
+    return _pickedMinutes ?? _clampPreviewMinutes(now.hour * 60 + now.minute);
+  }
   CoolSpotType? get spotFilter => _spotFilter;
   int get activeTab => _activeTab;
   GeoPoint get center => GeoPoint(_settings.lastLat, _settings.lastLon);
 
-  DateTime get selectedDateTime {
-    final now = DateTime.now();
-    return DateTime(now.year, now.month, now.day, _selectedMinutes ~/ 60, _selectedMinutes % 60);
+  /// UTC offset of the selected location. Falls back to the device offset when
+  /// it is plausible for the longitude, else to the nautical time zone.
+  Duration get utcOffset {
+    final reported = _environment.utcOffsetSeconds;
+    if (reported != null && _environmentIsHere) return Duration(seconds: reported);
+    final solarHours = _settings.lastLon / 15.0;
+    final device = _clock().timeZoneOffset;
+    if ((device.inMinutes / 60.0 - solarHours).abs() <= 2.5) return device;
+    return Duration(hours: solarHours.round());
   }
+
+  /// Wall-clock time at the selected location (fields only, flagged as UTC).
+  DateTime get localNow => _clock().toUtc().add(utcOffset);
+
+  DateTime get selectedDateTime {
+    final now = localNow;
+    final minutes = selectedMinutes;
+    return DateTime.utc(now.year, now.month, now.day, minutes ~/ 60, minutes % 60);
+  }
+
+  bool get _environmentIsHere =>
+      GeoPoint(_environment.latitude, _environment.longitude).distanceMetersTo(center) <
+      _sameWeatherMeters;
+
+  /// True only for recently fetched data, so old cache is never shown as live.
+  bool get isLiveData =>
+      !_environment.isOfflineFallback && _clock().difference(_environment.fetchedAt) < _liveFor;
 
   List<CoolSpot> get filteredSpots {
     if (_spotFilter == null) return _coolSpots;
@@ -63,8 +101,10 @@ class UmbraController extends ChangeNotifier {
       if (cachedMap != null && cachedMap.buildings.isNotEmpty) {
         _buildings = cachedMap.buildings;
         _coolSpots = cachedMap.spots;
+        _mapDataCenter = await _cacheRepo.loadCachedMapCenter() ?? center;
       }
     } catch (_) {}
+    _dropForeignData();
     notifyListeners();
   }
 
@@ -74,20 +114,33 @@ class UmbraController extends ChangeNotifier {
   }
 
   void setSelectedMinutes(int minutes) {
-    _selectedMinutes = _clampPreviewMinutes(minutes);
+    _pickedMinutes = _clampPreviewMinutes(minutes);
     notifyListeners();
   }
 
   void resetToNow() {
-    final now = DateTime.now();
-    _selectedMinutes = _clampPreviewMinutes(now.hour * 60 + now.minute);
+    _pickedMinutes = null;
     notifyListeners();
   }
 
   void previewHourOnMap(int hour) {
-    _selectedMinutes = _clampPreviewMinutes(hour * 60);
+    _pickedMinutes = _clampPreviewMinutes(hour * 60);
     _activeTab = 0;
     notifyListeners();
+  }
+
+  /// Opens the map centred on [spot].
+  void focusSpot(CoolSpot spot) {
+    _spotFilter = spot.type;
+    _pendingFocus = spot;
+    _activeTab = 0;
+    notifyListeners();
+  }
+
+  CoolSpot? takePendingFocus() {
+    final spot = _pendingFocus;
+    _pendingFocus = null;
+    return spot;
   }
 
   void setSpotFilter(CoolSpotType? filter) {
@@ -103,15 +156,38 @@ class UmbraController extends ChangeNotifier {
     } catch (_) {}
   }
 
-  Future<void> selectCity(CityPreset city) async {
-    await updateSettings(
-      _settings.copyWith(
-        lastLat: city.lat,
-        lastLon: city.lon,
-        lastCityName: city.name,
-      ),
+  Future<List<CityPreset>> searchCities(String query) {
+    return _meteoService.searchCities(query, language: _settings.localeCode ?? 'en');
+  }
+
+  Future<void> selectCity(CityPreset city) => selectLocation(city.center, city.name);
+
+  Future<void> selectLocation(GeoPoint point, String name) async {
+    final saved = updateSettings(
+      _settings.copyWith(lastLat: point.lat, lastLon: point.lon, lastCityName: name),
     );
+    _pickedMinutes = null;
+    _dropForeignData();
+    notifyListeners();
+    await saved;
     await refreshCurrentLocation();
+  }
+
+  /// Never show another area's weather, buildings or refuges under this one.
+  void _dropForeignData() {
+    if (_mapDataCenter.distanceMetersTo(center) > _sameAreaMeters) {
+      _buildings = <BuildingFootprint>[];
+      _coolSpots = <CoolSpot>[];
+      _mapDataCenter = center;
+    }
+    if (!_environmentIsHere) {
+      _environment = OfflineSampleData.sampleEnvironment(
+        latitude: _settings.lastLat,
+        longitude: _settings.lastLon,
+        locationName: _settings.lastCityName,
+        localNow: localNow,
+      );
+    }
   }
 
   Future<bool> locateWithGps() async {
@@ -131,14 +207,10 @@ class UmbraController extends ChangeNotifier {
           timeLimit: Duration(seconds: 8),
         ),
       );
-      await updateSettings(
-        _settings.copyWith(
-          lastLat: pos.latitude,
-          lastLon: pos.longitude,
-          lastCityName: '${pos.latitude.toStringAsFixed(2)}, ${pos.longitude.toStringAsFixed(2)}',
-        ),
+      await selectLocation(
+        GeoPoint(pos.latitude, pos.longitude),
+        coordinateName(pos.latitude, pos.longitude),
       );
-      await refreshCurrentLocation();
       return true;
     } catch (_) {
       return false;
@@ -146,46 +218,51 @@ class UmbraController extends ChangeNotifier {
   }
 
   Future<void> refreshCurrentLocation() async {
-    if (_loading) return;
+    // A newer request supersedes the one in flight instead of being dropped.
+    final request = ++_requestId;
     _loading = true;
     notifyListeners();
 
-    final lat = _settings.lastLat;
-    final lon = _settings.lastLon;
+    final target = center;
     final name = _settings.lastCityName;
 
     try {
       final env = await _meteoService.fetchEnvironment(
-        latitude: lat,
-        longitude: lon,
+        latitude: target.lat,
+        longitude: target.lon,
         locationName: name,
       );
+      if (request != _requestId) return;
       _environment = env;
+      notifyListeners();
       try {
         await _cacheRepo.saveCachedEnvironment(env);
       } catch (_) {}
     } catch (_) {
       // Keep cached/sample environment if offline.
     }
+    if (request != _requestId) return;
 
     try {
-      final area = await _overpassService.fetchArea(latitude: lat, longitude: lon);
-      if (area.buildings.isNotEmpty) {
-        _buildings = area.buildings;
-      }
-      if (area.spots.isNotEmpty) {
-        _coolSpots = area.spots;
-      }
+      final area = await _overpassService.fetchArea(latitude: target.lat, longitude: target.lon);
+      if (request != _requestId) return;
+      _buildings = area.buildings;
+      _coolSpots = area.spots;
+      _mapDataCenter = target;
       try {
-        await _cacheRepo.saveCachedMapData(_buildings, _coolSpots);
+        await _cacheRepo.saveCachedMapData(_buildings, _coolSpots, target);
       } catch (_) {}
     } catch (_) {
       // Keep cached/sample buildings & spots if offline.
     }
+    if (request != _requestId) return;
 
     _loading = false;
     notifyListeners();
   }
+
+  static String coordinateName(double lat, double lon) =>
+      '${lat.toStringAsFixed(3)}, ${lon.toStringAsFixed(3)}';
 
   static int _clampPreviewMinutes(int minutes) => minutes.clamp(360, 1290); // 06:00 - 21:30
 }

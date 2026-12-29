@@ -31,14 +31,18 @@ class ComfortScreen extends StatelessWidget {
         final s = controller.settings;
         final env = controller.environment;
         final mode = s.selectedMode;
+        // The headline verdict is about right now, not the map's time slider.
+        final now = controller.localNow;
+        final offset = controller.utcOffset;
         final nowSun = ShadowEngine.sunPosition(
           latitude: s.lastLat,
           longitude: s.lastLon,
-          dateTime: controller.selectedDateTime,
+          dateTime: now,
+          utcOffset: offset,
         );
 
         final currentHourly = HourlyEnvironment(
-          time: controller.selectedDateTime,
+          time: now,
           tempC: env.currentTempC,
           apparentTempC: env.currentApparentTempC,
           uvIndex: env.currentUvIndex,
@@ -59,6 +63,7 @@ class ComfortScreen extends StatelessWidget {
             latitude: s.lastLat,
             longitude: s.lastLon,
             dateTime: h.time,
+            utcOffset: offset,
           );
           return ComfortEngine.evaluateHour(h, mode, sunElevation: sun.elevation);
         }).toList();
@@ -67,6 +72,8 @@ class ComfortScreen extends StatelessWidget {
           mode,
           latitude: s.lastLat,
           longitude: s.lastLon,
+          utcOffset: offset,
+          notBefore: DateTime(now.year, now.month, now.day, now.hour, now.minute),
         );
 
         final nearestSpots = List.of(controller.coolSpots)
@@ -85,12 +92,12 @@ class ComfortScreen extends StatelessWidget {
                 child: Chip(
                   visualDensity: VisualDensity.compact,
                   avatar: Icon(
-                    env.isOfflineFallback ? Icons.cloud_off_rounded : Icons.cloud_done_rounded,
+                    controller.isLiveData ? Icons.cloud_done_rounded : Icons.cloud_off_rounded,
                     size: 14,
-                    color: env.isOfflineFallback ? amber : teal,
+                    color: controller.isLiveData ? teal : amber,
                   ),
                   label: Text(
-                    env.isOfflineFallback ? l10n.offlineBadge : l10n.liveBadge,
+                    controller.isLiveData ? l10n.liveBadge : l10n.offlineBadge,
                     style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
                   ),
                 ),
@@ -102,12 +109,29 @@ class ComfortScreen extends StatelessWidget {
             children: <Widget>[
               // Activity Mode selector
               SegmentedButton<ActivityMode>(
+                // Icon above a two-line label so longer languages are not cut off.
+                showSelectedIcon: false,
                 segments: ActivityMode.values
                     .map(
                       (m) => ButtonSegment<ActivityMode>(
                         value: m,
-                        icon: Icon(l10n.modeIcon(m), size: 17),
-                        label: Text(l10n.modeLabel(m), maxLines: 1, overflow: TextOverflow.ellipsis),
+                        label: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 6),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: <Widget>[
+                              Icon(l10n.modeIcon(m), size: 18),
+                              const SizedBox(height: 2),
+                              Text(
+                                l10n.modeLabel(m),
+                                maxLines: 2,
+                                textAlign: TextAlign.center,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontSize: 12, height: 1.15),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
                     )
                     .toList(),
@@ -201,7 +225,7 @@ class ComfortScreen extends StatelessWidget {
                       color: env.currentApparentTempC >= 30 ? terra : amber,
                       label: l10n.metricTemp,
                       value: s.formatTemp(env.currentApparentTempC),
-                      subtitle: '${env.currentHumidity.round()}% · ${env.currentWindKmh.round()} km/h',
+                      subtitle: '${env.currentHumidity.round()}% · ${s.formatSpeed(env.currentWindKmh)}',
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -286,6 +310,8 @@ class ComfortScreen extends StatelessWidget {
                 style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.0, color: muted),
               ),
               const SizedBox(height: 8),
+              if (nearestSpots.isEmpty)
+                Text(l10n.noSpotsMatch, style: TextStyle(color: muted)),
               Card(
                 child: Column(
                   children: nearestSpots.take(5).map((spot) {
@@ -309,10 +335,7 @@ class ComfortScreen extends StatelessWidget {
                         s.formatDistance(dist),
                         style: AppTheme.metricStyle(context, fontSize: 13, color: indigo),
                       ),
-                      onTap: () {
-                        controller.setSpotFilter(spot.type);
-                        controller.setTab(0);
-                      },
+                      onTap: () => controller.focusSpot(spot),
                     );
                   }).toList(),
                 ),

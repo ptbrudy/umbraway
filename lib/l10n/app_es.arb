@@ -73,5 +73,8 @@
   "distUnitLabel": "Distancia",
   "openDataTitle": "100 % Gratis y Datos Abiertos",
   "openDataBody": "Las sombras se calculan en el móvil con alturas de edificios de OpenStreetMap. Clima, UV, calidad del aire y polen vienen de Open-Meteo (sin clave, sin cuenta, sin anuncios ni rastreo).",
-  "gpsUnavailable": "Ubicación no disponible — usando la ciudad elegida."
+  "gpsUnavailable": "Ubicación no disponible — usando la ciudad elegida.",
+  "searchCityHint": "Buscar cualquier ciudad",
+  "searchNoResults": "No se encontraron ciudades",
+  "searchThisArea": "Buscar en esta zona"
 }

@@ -18,6 +18,8 @@ class CacheRepository {
   static const String _keyEnv = 'cached_environment_json';
   static const String _keyBuildings = 'cached_buildings_json';
   static const String _keySpots = 'cached_cool_spots_json';
+  static const String _keyMapLat = 'cached_map_lat';
+  static const String _keyMapLon = 'cached_map_lon';
 
   Future<UmbraSettings> loadSettings() async {
     final prefs = await SharedPreferences.getInstance();
@@ -92,8 +94,21 @@ class CacheRepository {
     }
   }
 
-  Future<void> saveCachedMapData(List<BuildingFootprint> buildings, List<CoolSpot> spots) async {
+  Future<GeoPoint?> loadCachedMapCenter() async {
     final prefs = await SharedPreferences.getInstance();
+    final lat = prefs.getDouble(_keyMapLat);
+    final lon = prefs.getDouble(_keyMapLon);
+    return lat == null || lon == null ? null : GeoPoint(lat, lon);
+  }
+
+  Future<void> saveCachedMapData(
+    List<BuildingFootprint> buildings,
+    List<CoolSpot> spots,
+    GeoPoint center,
+  ) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setDouble(_keyMapLat, center.lat);
+    await prefs.setDouble(_keyMapLon, center.lon);
     await prefs.setString(_keyBuildings, jsonEncode(buildings.map((b) => b.toJson()).toList()));
     await prefs.setString(_keySpots, jsonEncode(spots.map((s) => s.toJson()).toList()));
   }

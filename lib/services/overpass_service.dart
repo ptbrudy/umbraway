@@ -15,7 +15,8 @@ class OverpassService {
   ];
 
   static const int maxBuildings = 180;
-  static const int maxCoolSpots = 120;
+  /// Per type, so plentiful benches cannot crowd out fountains or shelters.
+  static const int maxSpotsPerType = 40;
 
   Future<({List<BuildingFootprint> buildings, List<CoolSpot> spots})> fetchArea({
     required double latitude,
@@ -23,15 +24,16 @@ class OverpassService {
   }) async {
     final query = '''
 [out:json][timeout:12];
+way["building"](around:300,$latitude,$longitude);
+out geom 300;
 (
-  way["building"](around:300,$latitude,$longitude);
   node["amenity"="drinking_water"](around:850,$latitude,$longitude);
   node["amenity"="bench"](around:600,$latitude,$longitude);
   node["amenity"="shelter"](around:850,$latitude,$longitude);
   node["amenity"="toilets"](around:850,$latitude,$longitude);
-  way["leisure"="park"](around:850,$latitude,$longitude);
+  nwr["leisure"="park"](around:850,$latitude,$longitude);
 );
-out center geom 400;
+out center 250;
 ''';
 
     Object? lastError;
@@ -143,17 +145,26 @@ out center geom 400;
 
     return (
       buildings: buildings.take(maxBuildings).toList(),
-      spots: spots.take(maxCoolSpots).toList(),
+      spots: _capPerType(spots),
     );
   }
 
+  static List<CoolSpot> _capPerType(List<CoolSpot> sorted) {
+    final counts = <CoolSpotType, int>{};
+    return sorted
+        .where((s) => (counts[s.type] = (counts[s.type] ?? 0) + 1) <= maxSpotsPerType)
+        .toList();
+  }
+
   static double _parseHeight(Map<String, dynamic> tags) {
-    final rawHeight = tags['height']?.toString();
+    // OSM heights come as "12", "12.5", "12,5", "12 m" or "40 ft".
+    final rawHeight = tags['height']?.toString().trim().toLowerCase();
     if (rawHeight != null) {
-      final cleaned = rawHeight.replaceAll(RegExp(r'[^0-9.]'), '');
-      final parsed = double.tryParse(cleaned);
-      if (parsed != null && parsed > 2.0 && parsed < 250.0) {
-        return parsed;
+      final match = RegExp(r"^(\d+(?:[.,]\d+)?)\s*(m|ft|')?").firstMatch(rawHeight);
+      if (match != null) {
+        var parsed = double.parse(match.group(1)!.replaceAll(',', '.'));
+        if (match.group(2) == 'ft' || match.group(2) == "'") parsed *= 0.3048;
+        if (parsed > 2.0 && parsed < 250.0) return parsed;
       }
     }
     final rawLevels = tags['building:levels']?.toString();

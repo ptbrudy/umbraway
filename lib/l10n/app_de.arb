@@ -73,5 +73,8 @@
   "distUnitLabel": "Distanz",
   "openDataTitle": "100 % Kostenlos & Open Data",
   "openDataBody": "Schatten werden lokal aus OpenStreetMap-Gebäudehöhen berechnet. Wetter, UV, Luft & Pollen via Open-Meteo (ohne API-Key, Konto, Werbung oder Tracking).",
-  "gpsUnavailable": "Standort nicht verfügbar — gewählte Stadt aktiv."
+  "gpsUnavailable": "Standort nicht verfügbar — gewählte Stadt aktiv.",
+  "searchCityHint": "Beliebige Stadt suchen",
+  "searchNoResults": "Keine Städte gefunden",
+  "searchThisArea": "In diesem Gebiet suchen"
 }

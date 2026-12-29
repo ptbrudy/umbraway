@@ -237,4 +237,13 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get gpsUnavailable => '无法获取定位 — 当前使用所选城市。';
+
+  @override
+  String get searchCityHint => '搜索任意城市';
+
+  @override
+  String get searchNoResults => '未找到城市';
+
+  @override
+  String get searchThisArea => '搜索此区域';
 }

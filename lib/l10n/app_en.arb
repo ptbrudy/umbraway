@@ -90,5 +90,8 @@
   "distUnitLabel": "Distance",
   "openDataTitle": "100% Free & Open Data",
   "openDataBody": "Shadows are computed locally from OpenStreetMap building heights. Weather, UV, air quality & pollen come from Open-Meteo (no API key, no account, no ads, zero tracking).",
-  "gpsUnavailable": "Location unavailable — using selected city."
+  "gpsUnavailable": "Location unavailable — using selected city.",
+  "searchCityHint": "Search any city",
+  "searchNoResults": "No cities found",
+  "searchThisArea": "Search this area"
 }

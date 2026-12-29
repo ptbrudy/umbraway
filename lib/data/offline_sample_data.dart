@@ -46,8 +46,9 @@ class OfflineSampleData {
     double latitude = 40.4215,
     double longitude = -3.6850,
     String locationName = 'Madrid',
+    DateTime? localNow,
   }) {
-    final now = DateTime.now();
+    final now = localNow ?? DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final hourly = List<HourlyEnvironment>.generate(24, (h) {
       // Realistic warm urban diurnal curve.

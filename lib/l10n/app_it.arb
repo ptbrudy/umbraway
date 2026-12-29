@@ -73,5 +73,8 @@
   "distUnitLabel": "Distanza",
   "openDataTitle": "100 % Gratuito & Open Data",
   "openDataBody": "Le ombre sono calcolate localmente da OpenStreetMap. Meteo, UV, aria e polline da Open-Meteo (nessuna chiave, account, pubblicità o tracciamento).",
-  "gpsUnavailable": "Posizione non disponibile — uso città selezionata."
+  "gpsUnavailable": "Posizione non disponibile — uso città selezionata.",
+  "searchCityHint": "Cerca qualsiasi città",
+  "searchNoResults": "Nessuna città trovata",
+  "searchThisArea": "Cerca in questa zona"
 }

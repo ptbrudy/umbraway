@@ -129,6 +129,8 @@ class ComfortEngine {
     ActivityMode mode, {
     required double latitude,
     required double longitude,
+    Duration? utcOffset,
+    DateTime? notBefore,
   }) {
     if (hourly.length < 2) return const <BestWindow>[];
     final scored = hourly.map((h) {
@@ -136,6 +138,7 @@ class ComfortEngine {
         latitude: latitude,
         longitude: longitude,
         dateTime: h.time,
+        utcOffset: utcOffset,
       );
       return evaluateHour(h, mode, sunElevation: sun.elevation);
     }).toList();
@@ -144,6 +147,10 @@ class ComfortEngine {
     for (int i = 0; i < scored.length - 1; i++) {
       final startHour = scored[i].hour.time.hour;
       if (startHour < 6 || startHour > 21) continue;
+      // Skip windows that are already over.
+      if (notBefore != null && scored[i].hour.time.add(const Duration(hours: 1)).isBefore(notBefore)) {
+        continue;
+      }
       final avg = ((scored[i].score + scored[i + 1].score) / 2).round();
       candidates.add(
         BestWindow(
@@ -154,7 +161,7 @@ class ComfortEngine {
       );
     }
 
-    if (candidates.isEmpty) {
+    if (candidates.isEmpty && notBefore == null) {
       // Fallback if only overnight hours were provided.
       for (int i = 0; i < scored.length - 1; i++) {
         final avg = ((scored[i].score + scored[i + 1].score) / 2).round();

@@ -87,6 +87,7 @@ class EnvironmentSnapshot {
     required this.pollenAvailable,
     required this.hourly,
     this.isOfflineFallback = false,
+    this.utcOffsetSeconds,
   });
 
   final DateTime fetchedAt;
@@ -110,6 +111,9 @@ class EnvironmentSnapshot {
   final List<HourlyEnvironment> hourly;
   final bool isOfflineFallback;
 
+  /// Offset of the location's clock from UTC, as reported by Open-Meteo.
+  final int? utcOffsetSeconds;
+
   Map<String, dynamic> toJson() => <String, dynamic>{
         'fetchedAt': fetchedAt.toIso8601String(),
         'latitude': latitude,
@@ -131,6 +135,7 @@ class EnvironmentSnapshot {
         'pollenAvailable': pollenAvailable,
         'hourly': hourly.map((h) => h.toJson()).toList(),
         'isOfflineFallback': isOfflineFallback,
+        'utcOffsetSeconds': utcOffsetSeconds,
       };
 
   factory EnvironmentSnapshot.fromJson(Map<String, dynamic> json) {
@@ -155,6 +160,7 @@ class EnvironmentSnapshot {
       currentMaxPollen: (json['currentMaxPollen'] as num?)?.toDouble(),
       pollenAvailable: (json['pollenAvailable'] as bool?) ?? false,
       isOfflineFallback: (json['isOfflineFallback'] as bool?) ?? false,
+      utcOffsetSeconds: (json['utcOffsetSeconds'] as num?)?.toInt(),
       hourly: rawHourly
           .whereType<Map<dynamic, dynamic>>()
           .map((m) => HourlyEnvironment.fromJson(m.map((k, v) => MapEntry(k.toString(), v))))
@@ -191,6 +197,9 @@ class UmbraSettings {
     final unit = useFahrenheit ? '°F' : '°C';
     return includeUnit ? '${val.round()}$unit' : '${val.round()}°';
   }
+
+  String formatSpeed(double kmh) =>
+      useImperialDistance ? '${(kmh * 0.621371).round()} mph' : '${kmh.round()} km/h';
 
   String formatDistance(double meters) {
     if (useImperialDistance) {

@@ -239,4 +239,13 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get gpsUnavailable =>
       'Posizione non disponibile — uso città selezionata.';
+
+  @override
+  String get searchCityHint => 'Cerca qualsiasi città';
+
+  @override
+  String get searchNoResults => 'Nessuna città trovata';
+
+  @override
+  String get searchThisArea => 'Cerca in questa zona';
 }

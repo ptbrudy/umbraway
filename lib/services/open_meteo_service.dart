@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../models/environment_models.dart';
+import '../models/geo_models.dart';
 
 class OpenMeteoService {
   OpenMeteoService({http.Client? client}) : _client = client ?? http.Client();
@@ -54,6 +55,31 @@ class OpenMeteoService {
       longitude: longitude,
       locationName: locationName,
     );
+  }
+
+  /// City search through Open-Meteo's free, keyless geocoding API.
+  Future<List<CityPreset>> searchCities(String query, {String language = 'en'}) async {
+    final uri = Uri.https('geocoding-api.open-meteo.com', '/v1/search', <String, String>{
+      'name': query,
+      'count': '6',
+      'language': language,
+      'format': 'json',
+    });
+    final response = await _client.get(uri).timeout(const Duration(seconds: 10));
+    if (response.statusCode != 200) {
+      throw Exception('Open-Meteo geocoding HTTP ${response.statusCode}');
+    }
+    final json = jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
+    return (json['results'] as List<dynamic>? ?? const <dynamic>[])
+        .whereType<Map<String, dynamic>>()
+        .where((r) => r['latitude'] is num && r['longitude'] is num && r['name'] is String)
+        .map((r) => CityPreset(
+              name: r['name'] as String,
+              countryCode: (r['country_code'] as String?) ?? '',
+              lat: (r['latitude'] as num).toDouble(),
+              lon: (r['longitude'] as num).toDouble(),
+            ))
+        .toList();
   }
 
   static EnvironmentSnapshot parseResponses({
@@ -152,6 +178,7 @@ class OpenMeteoService {
       pollenAvailable: currentMaxPollen != null,
       hourly: hourly,
       isOfflineFallback: false,
+      utcOffsetSeconds: (weatherJson['utc_offset_seconds'] as num?)?.toInt(),
     );
   }
 

@@ -8,7 +8,7 @@ void main() {
     SharedPreferences.setMockInitialValues(<String, Object>{});
   });
 
-  testWidgets('UmbraWay navigates Shade Map, Comfort modes, Settings, and all 6 locales', (
+  testWidgets('UmbraWay navigates Shade Map, Comfort modes, Settings, and all 8 locales', (
     tester,
   ) async {
     final controller = UmbraController();

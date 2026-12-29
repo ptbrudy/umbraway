@@ -73,5 +73,8 @@
   "distUnitLabel": "Distância",
   "openDataTitle": "100 % Gratuito & Dados Abertos",
   "openDataBody": "As sombras são calculadas localmente com OpenStreetMap. Clima, UV, ar e pólen via Open-Meteo (sem chave, sem conta, sem anúncios nem rastreio).",
-  "gpsUnavailable": "Localização indisponível — a usar cidade selecionada."
+  "gpsUnavailable": "Localização indisponível — a usar cidade selecionada.",
+  "searchCityHint": "Pesquisar qualquer cidade",
+  "searchNoResults": "Nenhuma cidade encontrada",
+  "searchThisArea": "Pesquisar nesta área"
 }
