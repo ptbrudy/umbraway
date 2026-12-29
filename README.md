@@ -10,13 +10,15 @@
 - **24-Hour Comfort Timeline & Best Windows** — Highlights the top 2-hour windows today; tap any bar or window to preview the shade on the map at that exact hour.
 - **Instant Offline Boot** — Caches last weather/AQI and OSM map data locally in `SharedPreferences` and ships with realistic built-in sample data so it works on first open even offline.
 
-## Supported Languages (6)
+## Supported Languages (8)
 - English (`en`)
 - Español (`es`)
 - Français (`fr`)
 - Deutsch (`de`)
 - Italiano (`it`)
 - Português (`pt`)
+- 中文 — Simplified Chinese (`zh`)
+- हिन्दी — Hindi (`hi`)
 
 Units (`°C`/`°F`, `m/km` vs `ft/mi`) and Light/Dark theme are switchable live in Settings.
 

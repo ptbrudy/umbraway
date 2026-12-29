@@ -134,4 +134,8 @@ const List<CityPreset> kCityPresets = <CityPreset>[
   CityPreset(name: 'Lisbon', countryCode: 'PT', lat: 38.7223, lon: -9.1393),
   CityPreset(name: 'São Paulo', countryCode: 'BR', lat: -23.5505, lon: -46.6333),
   CityPreset(name: 'Buenos Aires', countryCode: 'AR', lat: -34.6037, lon: -58.3816),
+  CityPreset(name: 'Shanghai', countryCode: 'CN', lat: 31.2304, lon: 121.4737),
+  CityPreset(name: 'Beijing', countryCode: 'CN', lat: 39.9042, lon: 116.4074),
+  CityPreset(name: 'Mumbai', countryCode: 'IN', lat: 19.0760, lon: 72.8777),
+  CityPreset(name: 'New Delhi', countryCode: 'IN', lat: 28.6139, lon: 77.2090),
 ];

@@ -61,5 +61,5 @@ jobs:
           else
             gh release create v1.0.0 UmbraWay.apk \
               --title "UmbraWay v1.0.0" \
-              --notes "UmbraWay Android APK (release build). 100% free & open data, 6 languages (EN, ES, FR, DE, IT, PT): urban shade map, cool refuges, UV/AQI/pollen traffic light & paw-safe asphalt alerts."
+              --notes "UmbraWay Android APK (release build). 100% free & open data, 8 languages (EN, ES, FR, DE, IT, PT, ZH, HI): urban shade map, cool refuges, UV/AQI/pollen traffic light & paw-safe asphalt alerts."
           fi

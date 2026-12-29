@@ -18,6 +18,8 @@ class SettingsScreen extends StatelessWidget {
     ('de', 'Deutsch'),
     ('it', 'Italiano'),
     ('pt', 'Português'),
+    ('zh', '中文'),
+    ('hi', 'हिन्दी'),
   ];
 
   @override

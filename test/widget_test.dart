@@ -40,9 +40,11 @@ void main() {
     await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
     expect(find.text('100% Free & Open Data'), findsOneWidget);
+    expect(find.text('中文'), findsOneWidget);
+    expect(find.text('हिन्दी'), findsOneWidget);
 
-    // Cycle through all 6 supported locales cleanly
-    for (final code in <String>['es', 'fr', 'de', 'it', 'pt', 'en']) {
+    // Cycle through all 8 supported locales cleanly
+    for (final code in <String>['es', 'fr', 'de', 'it', 'pt', 'zh', 'hi', 'en']) {
       await controller.updateSettings(controller.settings.copyWith(localeCode: code));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);

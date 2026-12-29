@@ -22,6 +22,8 @@
 		<string>de</string>
 		<string>it</string>
 		<string>pt</string>
+		<string>zh</string>
+		<string>hi</string>
 	</array>
 	<key>CFBundleName</key>
 	<string>umbraway</string>
